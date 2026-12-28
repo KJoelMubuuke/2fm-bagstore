@@ -1,12 +1,13 @@
 import { MessageCircle } from "lucide-react";
+import { whatsAppLink } from "../domain/order";
 
 function WhatsAppButton({ totalItems }) {
-  const message = encodeURIComponent("Hello 2FM BAGSTORE, I need help choosing a bag.");
+  const message = "Hello 2FM BAGSTORE, I need help choosing a bag.";
 
   return (
     <a
       className="floating-whatsapp"
-      href={`https://wa.me/256701168170?text=${message}`}
+      href={whatsAppLink(message)}
       target="_blank"
       rel="noreferrer"
       aria-label="Chat with us on WhatsApp"

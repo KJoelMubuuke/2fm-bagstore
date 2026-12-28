@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
 import WhatsAppButton from "./components/WhatsAppButton";
@@ -6,8 +6,8 @@ import Home from "./pages/Home";
 import Shop from "./pages/Shop";
 import About from "./pages/About";
 import { featuredProducts, products } from "./data/products";
-
-const WHATSAPP_NUMBER = "256701168170";
+import { addToCart, changeQuantity, countItems, removeFromCart, totalPrice } from "./domain/cart";
+import { formatPrice, orderMessage, productQuestion, whatsAppLink } from "./domain/order";
 
 function App() {
   const [activePage, setActivePage] = useState("home");
@@ -16,86 +16,24 @@ function App() {
   const [cart, setCart] = useState([]);
   const [customerName, setCustomerName] = useState("");
 
-  const addToCart = (product) => {
-    setCart((current) => {
-      const match = current.find((item) => item.id === product.id);
-      if (match) {
-        return current.map((item) =>
-          item.id === product.id ? { ...item, quantity: item.quantity + 1 } : item
-        );
-      }
-      return [...current, { ...product, quantity: 1 }];
-    });
+  const addProduct = (product) => {
+    setCart((current) => addToCart(current, product));
     setCartOpen(true);
   };
 
-  const removeFromCart = (productId) => {
-    setCart((current) => current.filter((item) => item.id !== productId));
-  };
+  const openWhatsApp = (message) =>
+    window.open(whatsAppLink(message), "_blank", "noopener,noreferrer");
 
-  const updateQuantity = (productId, delta) => {
-    setCart((current) =>
-      current
-        .map((item) =>
-          item.id === productId ? { ...item, quantity: Math.max(0, item.quantity + delta) } : item
-        )
-        .filter((item) => item.quantity > 0)
-    );
-  };
+  const askOnWhatsApp = (product) => openWhatsApp(productQuestion(product));
 
-  const askOnWhatsApp = (product) => {
-    const message = product
-      ? `Hello, I want this bag: ${product.name}.`
-      : "Hello, I want to order a bag from 2FM BAGSTORE.";
-
-    window.open(
-      `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`,
-      "_blank",
-      "noopener,noreferrer"
-    );
-  };
-
-  const totalQuantity = useMemo(
-    () => cart.reduce((total, item) => total + item.quantity, 0),
-    [cart]
-  );
-
-  const totalPrice = useMemo(
-    () => cart.reduce((total, item) => total + item.price * item.quantity, 0),
-    [cart]
-  );
-
-  const placeOrderOnWhatsApp = () => {
-    if (!cart.length) return;
-
-    const lines = cart.map(
-      (item) =>
-        `- ${item.name} x${item.quantity} (UGX ${new Intl.NumberFormat("en-US").format(
-          item.price * item.quantity
-        )})`
-    );
-
-    const greeting = customerName
-      ? `Hello 2FM BAGSTORE, this is ${customerName}. I want to place this order:`
-      : "Hello 2FM BAGSTORE, I want to place this order:";
-
-    const message = `${greeting}\n\n${lines.join("\n")}\n\nTotal: UGX ${new Intl.NumberFormat(
-      "en-US"
-    ).format(totalPrice)}\n\nPlease confirm availability and delivery details.`;
-
-    window.open(
-      `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`,
-      "_blank",
-      "noopener,noreferrer"
-    );
-  };
+  const itemCount = countItems(cart);
 
   return (
     <div className="app-shell">
       <Navbar
         activePage={activePage}
         onNavigate={setActivePage}
-        cartCount={totalQuantity}
+        cartCount={itemCount}
         onOpenCart={() => setCartOpen(true)}
       />
 
@@ -109,14 +47,14 @@ function App() {
               setActivePage("shop");
             }}
             onAskAboutProduct={() => askOnWhatsApp()}
-            onAddToCart={addToCart}
+            onAddToCart={addProduct}
           />
         ) : activePage === "shop" ? (
           <Shop
             products={products}
             initialCategory={shopCategory}
             onAskAboutProduct={askOnWhatsApp}
-            onAddToCart={addToCart}
+            onAddToCart={addProduct}
           />
         ) : (
           <About
@@ -148,16 +86,16 @@ function App() {
                 <img src={item.image} alt={item.name} />
                 <div className="cart-meta">
                   <strong>{item.name}</strong>
-                  <span>UGX {new Intl.NumberFormat("en-US").format(item.price)}</span>
+                  <span>{formatPrice(item.price)}</span>
                   <div className="qty-controls">
-                    <button type="button" onClick={() => updateQuantity(item.id, -1)}>
+                    <button type="button" onClick={() => setCart((current) => changeQuantity(current, item.id, -1))}>
                       -
                     </button>
                     <span>{item.quantity}</span>
-                    <button type="button" onClick={() => updateQuantity(item.id, 1)}>
+                    <button type="button" onClick={() => setCart((current) => changeQuantity(current, item.id, 1))}>
                       +
                     </button>
-                    <button type="button" className="remove-btn" onClick={() => removeFromCart(item.id)}>
+                    <button type="button" className="remove-btn" onClick={() => setCart((current) => removeFromCart(current, item.id))}>
                       Remove
                     </button>
                   </div>
@@ -179,13 +117,13 @@ function App() {
 
           <div className="cart-total">
             <span>Total</span>
-            <strong>UGX {new Intl.NumberFormat("en-US").format(totalPrice)}</strong>
+            <strong>{formatPrice(totalPrice(cart))}</strong>
           </div>
 
           <button
             type="button"
             className="checkout-btn"
-            onClick={placeOrderOnWhatsApp}
+            onClick={() => openWhatsApp(orderMessage(cart, customerName))}
             disabled={!cart.length}
           >
             Place order on WhatsApp
@@ -195,7 +133,7 @@ function App() {
 
       <div className={`drawer-backdrop ${cartOpen ? "show" : ""}`} onClick={() => setCartOpen(false)} />
 
-      <WhatsAppButton totalItems={totalQuantity} />
+      <WhatsAppButton totalItems={itemCount} />
     </div>
   );
 }

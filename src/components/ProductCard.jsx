@@ -1,8 +1,7 @@
+import { formatPrice } from "../domain/order";
+
 function ProductCard({ product, onAsk, onAdd }) {
-  const price = new Intl.NumberFormat("en-US").format(product.price);
   const segmentLabelMap = {
-    "school-bags": "School Bags",
-    "travel-bags": "Travel Bags",
     "ladies-handbags": "Ladies Handbags",
     backpacks: "Backpacks"
   };
@@ -32,7 +31,7 @@ function ProductCard({ product, onAsk, onAdd }) {
         </ul>
 
         <div className="product-meta">
-          <span className="product-price">UGX {price}</span>
+          <span className="product-price">{formatPrice(product.price)}</span>
         </div>
 
         <div className="card-actions">
