@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import ProductCard from "../components/ProductCard";
+import { findProducts } from "../domain/catalogue";
 
 const filterOptions = [
   { id: "all", label: "All" },
@@ -15,14 +16,7 @@ function Shop({ products, initialCategory = "all", onAskAboutProduct, onAddToCar
     setActiveFilter(initialCategory);
   }, [initialCategory]);
 
-  const visibleProducts =
-    activeFilter === "all"
-      ? products
-      : products.filter((product) => product.segment === activeFilter);
-
-  const finalProducts = visibleProducts.filter((product) =>
-    `${product.name} ${product.segment}`.toLowerCase().includes(query.trim().toLowerCase())
-  );
+  const finalProducts = findProducts(products, activeFilter, query);
 
   return (
     <section className="products">
@@ -39,6 +33,7 @@ function Shop({ products, initialCategory = "all", onAskAboutProduct, onAddToCar
           <input
             className="search-input"
             type="search"
+            aria-label="Search bags"
             placeholder="Search bags by name or category..."
             value={query}
             onChange={(event) => setQuery(event.target.value)}
